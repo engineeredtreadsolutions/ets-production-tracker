@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ETS Production Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f0f; --surface: #1a1a1a; --surface2: #242424; --border: #2e2e2e;
+    --gold: #c8a84b; --gold-dim: #7a6530; --text: #f0ede6; --text-muted: #7a7672;
+    --green: #4caf82; --blue: #4a90d9;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; font-size: 15px; }
+
+  .header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+  .logo { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 2px; color: var(--gold); }
+  .sub { font-size: 11px; color: var(--text-muted); letter-spacing: 1px; text-transform: uppercase; }
+  .hbtns { display: flex; gap: 8px; }
+  .hbtn { background: none; border: 1px solid var(--border); color: var(--text-muted); padding: 6px 12px; border-radius: 6px; font-family: 'DM Sans', sans-serif; font-size: 12px; cursor: pointer; }
+  .hbtn:hover { border-color: var(--gold); color: var(--gold); }
+  .hbtn.spin { color: var(--gold); border-color: var(--gold-dim); }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* SETUP */
+  .setup-wrap { padding: 40px 20px; max-width: 480px; margin: 0 auto; }
+  .setup-title { font-family: 'Bebas Neue', sans-serif; font-size: 30px; letter-spacing: 2px; margin-bottom: 8px; }
+  .setup-desc { color: var(--text-muted); font-size: 13px; line-height: 1.6; margin-bottom: 28px; }
+  .flabel { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); font-weight: 600; display: block; margin-bottom: 6px; }
+  .fhint { font-size: 11px; color: var(--text-muted); margin: -8px 0 14px; }
+  .finput { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; outline: none; margin-bottom: 14px; }
+  .finput:focus { border-color: var(--gold); }
+  .setup-btn { width: 100%; background: var(--gold); color: #000; border: none; border-radius: 10px; padding: 14px; font-family: 'DM Sans', sans-serif; font-weight: 700; font-size: 16px; cursor: pointer; }
+
+  /* LIST */
+  .list-top { padding: 24px 20px 4px; display: flex; align-items: baseline; justify-content: space-between; }
+  .list-title { font-family: 'Bebas Neue', sans-serif; font-size: 30px; letter-spacing: 2px; }
+  .jcount { font-size: 13px; color: var(--text-muted); }
+  .sinfo { padding: 0 20px 12px; font-size: 11px; color: var(--text-muted); }
+  .jwrap { padding: 0 16px 80px; }
+
+  .jcard { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin-bottom: 10px; cursor: pointer; transition: border-color 0.15s, transform 0.1s; display: flex; align-items: center; gap: 14px; }
+  .jcard:hover { border-color: var(--gold-dim); transform: translateY(-1px); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .dot-new { background: var(--blue); box-shadow: 0 0 6px var(--blue); }
+  .dot-wip { background: var(--gold); box-shadow: 0 0 6px var(--gold-dim); }
+  .dot-done { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .jinfo { flex: 1; min-width: 0; }
+  .jname { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .jsub { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+  .pw { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+  .plbl { font-size: 11px; color: var(--text-muted); }
+  .pbar { width: 60px; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .pfill { height: 100%; background: var(--gold); border-radius: 2px; }
+  .pfill.done { background: var(--green); }
+
+  /* DETAIL */
+  .dhead { padding: 20px; }
+  .dname { font-family: 'Bebas Neue', sans-serif; font-size: 34px; letter-spacing: 2px; line-height: 1; }
+  .dco { color: var(--gold); font-size: 13px; margin-top: 4px; }
+  .dpills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .pill { background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 4px 12px; font-size: 12px; color: var(--text-muted); }
+  .pill span { color: var(--text); }
+  .card { margin: 0 16px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .ctitle { font-size: 11px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-muted); padding: 10px 16px; border-bottom: 1px solid var(--border); }
+  .igrid { display: grid; grid-template-columns: 1fr 1fr; }
+  .icell { padding: 10px 16px; border-bottom: 1px solid var(--border); }
+  .icell:nth-child(odd) { border-right: 1px solid var(--border); }
+  .ilbl { font-size: 11px; color: var(--text-muted); margin-bottom: 2px; }
+  .ival { font-size: 14px; font-weight: 500; }
+  .ntext { padding: 12px 16px; font-size: 13px; color: var(--text-muted); font-style: italic; }
+
+  .swrap { margin: 0 16px 80px; }
+  .shead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .slbl { font-size: 11px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-muted); }
+  .sct { font-size: 12px; color: var(--text-muted); }
+
+  .step { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; }
+  .step.active { border-color: var(--gold); background: #1e1a10; }
+  .step.complete { border-color: var(--green); opacity: 0.75; }
+  .snum { width: 28px; height: 28px; border-radius: 50%; background: var(--surface2); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex-shrink: 0; color: var(--text-muted); }
+  .step.active .snum { background: var(--gold); color: #000; border-color: var(--gold); }
+  .step.complete .snum { background: var(--green); color: #000; border-color: var(--green); }
+  .si { flex: 1; }
+  .sn { font-weight: 500; font-size: 15px; }
+  .sm { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .stimer { font-family: 'Bebas Neue', sans-serif; font-size: 22px; color: var(--gold); min-width: 58px; text-align: right; }
+  .step.complete .stimer { color: var(--green); }
+  .sbtn { border: none; border-radius: 8px; padding: 8px 14px; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; flex-shrink: 0; }
+  .sbtn-s { background: var(--gold); color: #000; }
+  .sbtn-d { background: var(--green); color: #000; }
+  .sdone { font-size: 12px; color: var(--green); font-weight: 600; }
+
+  .empty { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+  .eicon { font-size: 44px; margin-bottom: 14px; }
+  .etitle { font-size: 17px; color: var(--text); margin-bottom: 6px; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div><div class="logo">ETS</div><div class="sub">Production Tracker</div></div>
+  <div class="hbtns">
+    <button class="hbtn" id="syncBtn" onclick="syncJobs()" style="display:none">↻ Sync</button>
+    <button class="hbtn" id="backBtn" onclick="showList()" style="display:none">← Back</button>
+    <button class="hbtn" id="settingsBtn" onclick="showSetup()" style="display:none">⚙</button>
+  </div>
+</div>
+
+<div class="view active" id="setupView">
+  <div class="setup-wrap">
+    <div class="setup-title">Connect Google Sheet</div>
+    <div class="setup-desc">Enter your Production Orders Tracker Sheet ID to pull jobs automatically. This works on any device — phone, tablet, or computer.</div>
+    <label class="flabel">Sheet ID</label>
+    <input class="finput" id="sheetId" value="1ct_ebQlvZgMfK6VWvCXiUI1gW_XODN3qm75CcNr2BEU" />
+    <div class="fhint">From your sheet URL: docs.google.com/spreadsheets/d/<strong>THIS_PART</strong>/edit</div>
+    <label class="flabel">Tab name</label>
+    <input class="finput" id="sheetTab" value="Sheet1" />
+    <button class="setup-btn" onclick="saveConfig()">Connect & Load Jobs →</button>
+  </div>
+</div>
+
+<div class="view" id="listView">
+  <div class="list-top"><div class="list-title">Active Jobs</div><div class="jcount" id="jcount"></div></div>
+  <div class="sinfo" id="sinfo"></div>
+  <div class="jwrap" id="jwrap"></div>
+</div>
+
+<div class="view" id="detailView">
+  <div class="dhead">
+    <div class="dname" id="dname"></div>
+    <div class="dco" id="dco"></div>
+    <div class="dpills" id="dpills"></div>
+  </div>
+  <div class="card"><div class="ctitle">Order Info</div><div class="igrid" id="dinfo"></div></div>
+  <div class="card" id="dncard" style="display:none"><div class="ctitle">Notes</div><div class="ntext" id="dnotes"></div></div>
+  <div class="swrap">
+    <div class="shead"><div class="slbl">Production Checklist</div><div class="sct" id="sct"></div></div>
+    <div id="slist"></div>
+  </div>
+</div>
+
+<script>
+const STEPS = ['1 - Sort/Tape','2 - Shape','3 - Forms/Cure','4 - Pull Forms','5 - Pull Tape','6 - Route/Sand','7 - Stain','8 - Shipping & Handling'];
+const COL = {orderId:0,jobName:1,date:2,company:3,location:4,orderType:5,manufacturer:6,sku:7,status:8,notes:9};
+
+// Multiple proxy strategies to handle local file + CORS
+const PROXIES = [
+  id => `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:json&sheet=Sheet1`,
+  id => `https://corsproxy.io/?${encodeURIComponent(`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:json&sheet=Sheet1`)}`,
+  id => `https://api.allorigins.win/get?url=${encodeURIComponent(`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:json`)}`,
+];
+
+let cfg = JSON.parse(localStorage.getItem('ets_cfg')||'{}');
+let stepData = JSON.parse(localStorage.getItem('ets_steps')||'{}');
+let jobs = [];
+let curId = null;
+let timers = {};
+
+function init() {
+  if (cfg.sheetId) {
+    document.getElementById('sheetId').value = cfg.sheetId;
+    document.getElementById('sheetTab').value = cfg.tab || 'Sheet1';
+    showView('listView');
+    document.getElementById('syncBtn').style.display = 'block';
+    document.getElementById('settingsBtn').style.display = 'block';
+    syncJobs();
+  } else {
+    showView('setupView');
+  }
+}
+
+function saveConfig() {
+  const id = document.getElementById('sheetId').value.trim();
+  const tab = document.getElementById('sheetTab').value.trim() || 'Sheet1';
+  if (!id) { alert('Please enter your Sheet ID'); return; }
+  cfg = {sheetId: id, tab};
+  localStorage.setItem('ets_cfg', JSON.stringify(cfg));
+  showView('listView');
+  document.getElementById('syncBtn').style.display = 'block';
+  document.getElementById('settingsBtn').style.display = 'block';
+  syncJobs();
+}
+
+function showSetup() {
+  showView('setupView');
+  document.getElementById('syncBtn').style.display = 'none';
+  document.getElementById('settingsBtn').style.display = 'none';
+}
+
+async function fetchSheet(sheetId, tab) {
+  // Try direct first, then fall back to proxies
+  const urls = [
+    `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(tab)}`,
+    `https://corsproxy.io/?${encodeURIComponent(`https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(tab)}`)}`,
+    `https://api.allorigins.win/get?url=${encodeURIComponent(`https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(tab)}`)}`,
+  ];
+
+  for (const url of urls) {
+    try {
+      const res = await fetch(url, {mode: 'cors'});
+      if (!res.ok) continue;
+      let txt = await res.text();
+      // allorigins wraps in JSON
+      if (url.includes('allorigins')) {
+        const wrapped = JSON.parse(txt);
+        txt = wrapped.contents;
+      }
+      const match = txt.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\)/);
+      if (match) {
+        const json = JSON.parse(match[1]);
+        return json.table.rows || [];
+      }
+    } catch(e) { continue; }
+  }
+  throw new Error('All fetch attempts failed');
+}
+
+async function syncJobs() {
+  const btn = document.getElementById('syncBtn');
+  btn.classList.add('spin'); btn.textContent = '↻ Syncing...';
+  try {
+    const rows = await fetchSheet(cfg.sheetId, cfg.tab || 'Sheet1');
+    jobs = rows.slice(1).filter(r => r.c && r.c[0] && r.c[0].v != null).map(r => {
+      const v = i => (r.c[i] && r.c[i].v != null) ? String(r.c[i].v) : '';
+      const oid = v(COL.orderId);
+      if (!stepData[oid]) stepData[oid] = STEPS.map(n => ({name:n,status:'pending',startTime:null,duration:null,completedAt:null}));
+      return { orderId:oid, jobName:v(COL.jobName), date:v(COL.date), company:v(COL.company), location:v(COL.location), orderType:v(COL.orderType), manufacturer:v(COL.manufacturer), sku:v(COL.sku), status:v(COL.status), notes:v(COL.notes), steps:stepData[oid] };
+    });
+    localStorage.setItem('ets_steps', JSON.stringify(stepData));
+    document.getElementById('sinfo').textContent = 'Synced ' + new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}) + ' · ' + jobs.length + ' order' + (jobs.length!==1?'s':'') + ' loaded';
+    renderList();
+  } catch(e) {
+    document.getElementById('sinfo').textContent = '⚠ Sync failed — check your internet connection and try again';
+    renderList();
+  }
+  btn.classList.remove('spin'); btn.textContent = '↻ Sync';
+}
+
+function prog(job) {
+  const d = job.steps.filter(s=>s.status==='complete').length;
+  return {done:d, total:STEPS.length, pct:Math.round(d/STEPS.length*100)};
+}
+
+function renderList() {
+  const wrap = document.getElementById('jwrap');
+  document.getElementById('jcount').textContent = jobs.length + ' job' + (jobs.length!==1?'s':'');
+  if (!jobs.length) {
+    wrap.innerHTML = `<div class="empty"><div class="eicon">📋</div><div class="etitle">No jobs yet</div><div>New orders from B2B Wave will appear here automatically</div></div>`;
+    return;
+  }
+  wrap.innerHTML = jobs.map(job => {
+    const p = prog(job);
+    const dc = p.done===0?'dot-new':p.done===p.total?'dot-done':'dot-wip';
+    const fc = p.done===p.total?'done':'';
+    return `<div class="jcard" onclick="showDetail('${job.orderId}')">
+      <div class="dot ${dc}"></div>
+      <div class="jinfo"><div class="jname">${job.jobName||'Order #'+job.orderId}</div><div class="jsub">${job.company||'—'} · ${job.location||'—'}</div></div>
+      <div class="pw"><div class="plbl">${p.done}/${p.total}</div><div class="pbar"><div class="pfill ${fc}" style="width:${p.pct}%"></div></div></div>
+    </div>`;
+  }).join('');
+}
+
+function showDetail(oid) {
+  curId = oid;
+  const job = jobs.find(j=>j.orderId===oid);
+  if (!job) return;
+  document.getElementById('dname').textContent = job.jobName || 'Order #'+job.orderId;
+  document.getElementById('dco').textContent = job.company || '';
+  document.getElementById('dpills').innerHTML = [
+    job.orderId && `<div class="pill">Order <span>#${job.orderId}</span></div>`,
+    job.orderType && `<div class="pill"><span>${job.orderType}</span></div>`,
+    job.location && `<div class="pill"><span>${job.location}</span></div>`,
+  ].filter(Boolean).join('');
+  document.getElementById('dinfo').innerHTML = [['Date',job.date],['Status',job.status],['Manufacturer',job.manufacturer],['SKU',job.sku]]
+    .map(([l,v])=>`<div class="icell"><div class="ilbl">${l}</div><div class="ival">${v||'—'}</div></div>`).join('');
+  if (job.notes) { document.getElementById('dncard').style.display='block'; document.getElementById('dnotes').textContent=job.notes; }
+  else document.getElementById('dncard').style.display='none';
+  renderSteps(job);
+  showView('detailView');
+  document.getElementById('backBtn').style.display='block';
+  document.getElementById('syncBtn').style.display='none';
+  document.getElementById('settingsBtn').style.display='none';
+  window.scrollTo(0,0);
+}
+
+function renderSteps(job) {
+  const p = prog(job);
+  document.getElementById('sct').textContent = `${p.done} of ${p.total} complete`;
+  document.getElementById('slist').innerHTML = job.steps.map((s,i) => {
+    const isA = s.status==='active', isC = s.status==='complete';
+    const elapsed = isC&&s.duration ? fmt(s.duration) : isA ? fmt(getEl(s)) : '0:00';
+    const prevOk = i===0 || job.steps[i-1].status==='complete';
+    let btn = '';
+    if (isC) btn = `<div class="sdone">✓ Done</div>`;
+    else if (isA) btn = `<button class="sbtn sbtn-d" onclick="doneStep('${job.orderId}',${i})">Done</button>`;
+    else if (prevOk) btn = `<button class="sbtn sbtn-s" onclick="startStep('${job.orderId}',${i})">Start</button>`;
+    return `<div class="step ${isA?'active':''} ${isC?'complete':''}">
+      <div class="snum">${isC?'✓':(i+1)}</div>
+      <div class="si"><div class="sn">${s.name}</div>${isC&&s.completedAt?`<div class="sm">${new Date(s.completedAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div>`:''}</div>
+      <div class="stimer" id="t_${job.orderId}_${i}">${elapsed}</div>${btn}
+    </div>`;
+  }).join('');
+  job.steps.forEach((s,i) => { if(s.status==='active') tick(job.orderId, i); });
+}
+
+function getEl(s) { return s.startTime ? Math.floor((Date.now()-s.startTime)/1000) : 0; }
+function fmt(s) { return `${Math.floor(s/60)}:${(s%60).toString().padStart(2,'0')}`; }
+
+function tick(oid, i) {
+  const k=`${oid}_${i}`;
+  if(timers[k]) clearInterval(timers[k]);
+  timers[k]=setInterval(()=>{
+    const job=jobs.find(j=>j.orderId===oid);
+    if(!job||job.steps[i].status!=='active'){clearInterval(timers[k]);return;}
+    const el=document.getElementById(`t_${oid}_${i}`);
+    if(el) el.textContent=fmt(getEl(job.steps[i]));
+  },1000);
+}
+
+function startStep(oid,i) {
+  const job=jobs.find(j=>j.orderId===oid); if(!job) return;
+  job.steps[i].status='active'; job.steps[i].startTime=Date.now();
+  save(); renderSteps(job);
+}
+
+function doneStep(oid,i) {
+  const job=jobs.find(j=>j.orderId===oid); if(!job) return;
+  const s=job.steps[i];
+  s.status='complete'; s.duration=getEl(s); s.completedAt=new Date().toISOString();
+  const k=`${oid}_${i}`; if(timers[k]){clearInterval(timers[k]);delete timers[k];}
+  save(); renderSteps(job);
+}
+
+function save() { jobs.forEach(j=>{stepData[j.orderId]=j.steps;}); localStorage.setItem('ets_steps',JSON.stringify(stepData)); }
+
+function showList() {
+  showView('listView');
+  document.getElementById('backBtn').style.display='none';
+  document.getElementById('syncBtn').style.display='block';
+  document.getElementById('settingsBtn').style.display='block';
+  curId=null; renderList();
+}
+
+function showView(id) { document.querySelectorAll('.view').forEach(v=>v.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+
+setInterval(()=>{ if(cfg.sheetId&&!curId) syncJobs(); }, 5*60*1000);
+init();
+</script>
+</body>
+</html>
